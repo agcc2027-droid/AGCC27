@@ -1,0 +1,195 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Check if user is signed in to Firebase Auth
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    // Check if user is an authorized admin
+    function isAdmin() {
+      return isSignedIn() && request.auth.uid == '2Cb4rb2RWddGn3PdV2FnSRpor8u2' &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'admin' &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+    }
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && request.auth.uid == adminId;
+      allow list, write: if false;
+    }
+    match /scorecards/{id} { allow read: if true; allow write: if isAdmin(); }
+    // Public read-only collections; writable only by authorized admin
+    match /seasons/{seasonId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /players/{playerId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /playerStats/{statId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /teams/{teamId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /teamMembers/{memberId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /winners/{winnerId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /owner/{ownerId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /management/{memberId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /sponsors/{sponsorId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /updates/{updateId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /matches/{matchId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /innings/{inningsId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /battingScores/{scoreId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /bowlingFigures/{figureId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /fallOfWickets/{fowId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /partnerships/{partId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /pointsTable/{rowId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /results/{resultId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /news/{newsId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /siteSettings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /media/{mediaId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /topPerformers/{performerId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /videos/{videoId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /music/{musicId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /musicSettings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Reels collection (vertical video clips)
+    match /reels/{reelId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        request.resource.data.likesCount == resource.data.likesCount + 1 &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+      );
+    }
+
+    // Facebook-style social feed media posts (photos & videos)
+    match /posts/{postId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        request.resource.data.likesCount == resource.data.likesCount + 1 &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+      );
+    }
+
+    // Website visitor and view analytics counter
+    // Public visitors can read the counter
+    // Public visitors CANNOT arbitrarily edit or overwrite the counter
+    // Updates are restricted strictly to atomic increments of totalViews by exactly 1
+    match /siteStats/{docId} {
+      allow read: if true;
+      allow update: if docId == 'visitorCounter' && (
+        isAdmin() || (
+          request.resource.data.totalViews == resource.data.totalViews + 1 &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['totalViews', 'todayViews', 'lastDate', 'updatedAt'])
+        )
+      );
+      allow create: if docId == 'visitorCounter' && (
+        isAdmin() || (
+          request.resource.data.totalViews == 1 &&
+          request.resource.data.keys().hasAll(['totalViews', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

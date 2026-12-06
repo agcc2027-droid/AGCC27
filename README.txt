@@ -1,0 +1,1 @@
+Upload all contents to main branch. Settings > Pages > Deploy from a branch > main / root. Publish firestore.rules in Firebase console and add agcc2027-droid.github.io to Authentication authorized domains. No build required. Browser loads React runtime, Firebase and Tailwind from CDNs. AI chat removed. Live browser/Firebase testing not performed.
